@@ -1,0 +1,1 @@
+{"files":{"main/unraid/stash-vault.xml":[[1796012758,"f1ea585","3b67958335",null]]},"heads":{"main":"acf501d68914e14cf7eadc6e24dfed2883f1a81e"},"paths":{"main":["unraid/stash-vault.xml"]},"secrets":{},"sets":{"3b67958335":["device:/dev/dri","path:/config","path:/import","path:/library","port:8686/tcp","variable:PGID","variable:PUID","variable:TZ"]},"v":3}

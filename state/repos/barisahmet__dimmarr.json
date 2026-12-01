@@ -1,0 +1,1 @@
+{"files":{"main/templates/dimmarr.xml":[[1796139390,"25013fd","c32ffaf3b9",null]]},"heads":{"main":"8b37521fe1e058e4f1674ae08e94664b743f8fb0"},"paths":{"main":["templates/dimmarr.xml"]},"secrets":{},"sets":{"c32ffaf3b9":["path:/config","path:/movies","path:/tv","port:7979/tcp","variable:PGID","variable:PUID","variable:UMASK"]},"v":3}
