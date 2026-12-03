@@ -1,0 +1,1 @@
+{"files":{"main/templates/cliparr.xml":[[1796216648,"26d430c","583ac917eb","efc43674fc"]]},"heads":{"main":"99094623c1a985d043daa4c733d0288bb9e2d2aa"},"paths":{"main":["templates/cliparr.xml"]},"secrets":{"efc43674fc":{"m":["variable:APP_KEY"],"s":["variable:APP_KEY"],"x":[]}},"sets":{"583ac917eb":["path:/data","port:7171/tcp","variable:APP_KEY"]},"v":3}
