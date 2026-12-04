@@ -1,0 +1,1 @@
+{"files":{"main/templates/njmule.xml":[[1796244216,"61c0eb1","980613751c",null]]},"heads":{"main":"61c0eb19996d45d9f68392cddb1d14e73e88e354"},"paths":{"main":["templates/njmule.xml"]},"secrets":{},"sets":{"980613751c":["path:/njmule","path:/njmule/incoming","path:/run/secrets/njmule_webui_password","port:4662/tcp","port:4672/udp","port:4711/tcp"]},"v":3}

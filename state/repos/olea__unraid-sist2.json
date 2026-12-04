@@ -1,0 +1,1 @@
+{"files":{"main/templates/sist2.xml":[[1796301380,"79e19d1","14d2066b77",null]]},"heads":{"main":"79e19d18f3695a6f2981d86b9904333487f611104ff950fb208703ebdc7978bd"},"paths":{"main":["templates/sist2.xml"]},"secrets":{},"sets":{"14d2066b77":["path:/archive","path:/sist2-admin","port:4090/tcp","variable:SIST2_OCR_LANGUAGE","variable:SIST2_SCAN_THREADS"]},"v":3}
