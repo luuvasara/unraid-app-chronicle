@@ -1,0 +1,1 @@
+{"files":{"main/unraid/folderhug.xml":[[1796368957,"41a3ea8","7ca28421ed",null]]},"heads":{"main":"cdab9588b59542fbb1df77b8090fdc8d3cc80dd9"},"paths":{"main":["unraid/folderhug.xml"]},"secrets":{},"sets":{"7ca28421ed":["path:/cache","path:/data","path:/downloads","path:/keys","port:8080/tcp","variable:FOLDERHUG_PUBLIC_URL"]},"v":3}
