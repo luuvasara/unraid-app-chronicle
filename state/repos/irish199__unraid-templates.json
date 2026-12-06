@@ -1,0 +1,1 @@
+{"files":{"main/templates/bookarr.xml":[[1796503389,"c9a269f","f3b99fe887",null]]},"heads":{"main":"c9a269fd1b413dd24ce45242b7f25f3a245ac8d7"},"paths":{"main":["templates/bookarr.xml"]},"secrets":{},"sets":{"f3b99fe887":["path:/config","path:/data","port:8767/tcp","variable:PGID","variable:PUID","variable:TZ","variable:UMASK"]},"v":3}

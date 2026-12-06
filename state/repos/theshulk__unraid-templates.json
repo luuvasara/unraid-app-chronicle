@@ -1,1 +1,1 @@
-{"files":{},"heads":{"main":"f9f3a506da768f5a29936dfeeb74089f918b3d6a"},"paths":{"main":["teslacam-browser/%20teslacam-browser.xml"]},"secrets":{},"sets":{},"v":3}
+{"files":{"main/muse-browser/muse-browser.xml":[[1796525251,"eb38c34","1922dda085",null]]},"heads":{"main":"432541dac30a6f4e2432aa458008296cf58d4258"},"paths":{"main":["muse-browser/muse-browser.xml","teslacam-browser/%20teslacam-browser.xml"]},"secrets":{},"sets":{"1922dda085":["path:/home/browser/data","port:22/tcp","variable:SSH_PUBLIC_KEY"]},"v":3}

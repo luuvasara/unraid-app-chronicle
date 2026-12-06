@@ -1,0 +1,1 @@
+{"files":{"main/unraid/mace-command.xml":[[1796494874,"56b1a47","4a2375f8a2","2f20419ca3"]]},"heads":{"main":"96cea0a8498aec58ebdaaccd0cc7d30b8e5e27f6"},"paths":{"main":["unraid/mace-command.xml"]},"secrets":{"2f20419ca3":{"m":["variable:MACE_PIN"],"s":[],"x":[]}},"sets":{"4a2375f8a2":["path:/data","port:3740/tcp","variable:MACE_PIN"]},"v":3}
