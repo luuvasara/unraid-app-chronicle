@@ -1,0 +1,1 @@
+{"files":{"main/templates/atvloadly.xml":[[1796683583,"2a62540","a2460cff51",null]]},"heads":{"main":"3d6de38eef3651ef4c2688a11a49babcf8257e07"},"paths":{"main":["templates/atvloadly.xml"]},"secrets":{},"sets":{"a2460cff51":["path:/data","path:/var/run/avahi-daemon","path:/var/run/dbus","port:80/tcp","variable:SERVICE_PORT","variable:TZ"]},"v":3}
