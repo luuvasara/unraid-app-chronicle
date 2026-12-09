@@ -1,1 +1,1 @@
-{"files":{"main/templates/bifrost-ai-gateway.xml":[[1794184292,"2b56d7a","720e688bcb",null]]},"heads":{"main":"8b12499e321486609d2bff9653516337e4c3c4af"},"paths":{"main":["templates/bifrost-ai-gateway.xml"]},"secrets":{},"sets":{"720e688bcb":["path:/app/data","port:8080/tcp"]},"v":3}
+{"files":{"main/templates/bifrost-ai-gateway.xml":[[1794184292,"2b56d7a","720e688bcb",null]]},"heads":{"main":"396c1e9aa88216f402ae405b2634f64ba5113d29"},"paths":{"main":["templates/bifrost-ai-gateway.xml"]},"secrets":{},"sets":{"720e688bcb":["path:/app/data","port:8080/tcp"]},"v":3}

@@ -1,0 +1,1 @@
+{"files":{"main/unraid/epub-voice-reader.xml":[[1796830394,"88e4e6c","c2394239d8",null]]},"heads":{"main":"89e872c425cc64c7028e1c9a900d30967d10bea7"},"paths":{"main":["unraid/epub-voice-reader.xml"]},"secrets":{},"sets":{"c2394239d8":["path:/data","path:/library","path:/models","port:8080/tcp"]},"v":3}
