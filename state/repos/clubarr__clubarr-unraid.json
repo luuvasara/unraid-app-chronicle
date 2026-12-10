@@ -1,0 +1,1 @@
+{"files":{"main/clubarr.xml":[[1796832874,"91e3164","9ef1f741c8",null]]},"heads":{"main":"eb57d58d990ec384535cf15586694648ca1efd11"},"paths":{"main":["clubarr.xml"]},"secrets":{},"sets":{"9ef1f741c8":["path:/config","port:8080/tcp","variable:APP_URL","variable:PGID","variable:PUID","variable:SESSION_SECURE_COOKIE","variable:TRUSTED_PROXIES","variable:TZ"]},"v":3}
