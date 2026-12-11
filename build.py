@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 FORMAT = 3
 CATALOG_VERSION = 1
-PART_VERSION = 3  # saved repository parts from an older build are rebuilt
+PART_VERSION = 4  # saved repository parts from an older build are rebuilt (4: the secret-like rule changed)
 FEED_URLS = ['https://ca.unraid.net/assets/feed/applicationFeed.json',
              'https://assets.ca.unraid.net/feed/applicationFeed.json',
              'https://raw.githubusercontent.com/Squidly271/AppFeed/master/applicationFeed.json']
@@ -65,10 +65,13 @@ KEY_AFTER = {'API', 'ACCESS', 'SECRET', 'PRIVATE', 'LICENSE', 'LICENCE', 'AUTH',
              'APP', 'CLIENT', 'MASTER', 'SESSION', 'JWT', 'HMAC', 'WG', 'WIREGUARD', 'ENC', 'SHARED', 'PRODUCT', 'SERIAL'}
 # A name that also has one of these words describes the secret, it does not hold one.
 NOT_SECRET = {'FILE', 'PATH', 'DIR', 'LENGTH', 'LEN', 'ENABLE', 'ENABLED', 'DISABLE', 'DISABLED', 'POLICY', 'EXPIRY',
-              'EXPIRE', 'EXPIRES', 'TTL', 'TIMEOUT', 'MIN', 'MAX', 'REQUIRED', 'RESET', 'TYPE', 'MODE', 'METHOD', 'HEADER',
-              'URL_PATH', 'COMPLEXITY', 'LOGIN_ATTEMPTS', 'PORT', 'HOST', 'USER', 'USERNAME', 'NAME', 'BYPASS', 'PASSTHROUGH',
+              'EXPIRE', 'EXPIRES', 'TTL', 'TIMEOUT', 'MIN', 'MAX', 'REQUIRED', 'REQUIREMENTS', 'RESET', 'MODE', 'METHOD', 'HEADER',
+              'COMPLEXITY', 'BYPASS', 'PASSTHROUGH',
               'COMPASS', 'PASSIVE', 'PUBLIC', 'PUID', 'PGID', 'THROUGH',
-              'RANDOM', 'ALLOW', 'EMPTY', 'VALIDITY', 'TIME', 'GENERATE', 'SKIP'}
+              'RANDOM', 'ALLOW', 'EMPTY', 'VALIDITY', 'GENERATE', 'SKIP'}
+# These describe the secret only when they come after its word (TOKEN_NAME, PASSWORD_TYPE, API_KEY_HOST). In front
+# of it they say whose secret it is, and the name still holds one (DB_USER_PASSWORD, SMTP_HOST_PASSWORD).
+NOT_SECRET_AFTER = {'TYPE', 'PORT', 'HOST', 'USER', 'USERNAME', 'NAME', 'TIME'}
 DB_URL = {'DATABASE_URL', 'DB_URL', 'CONNECTION_STRING', 'DB_CONNECTION_STRING', 'MONGO_URL', 'MONGODB_URI'}
 SECRET_FLAGS = re.compile(r'(?:^|\s)(--(?:password|passwd|pass|token|api-?key|secret|auth-?key|credentials?))(?:[=\s]|$)', re.I)
 ENV_ARG = re.compile(r'(?:^|\s)(?:-e|--env)(?:\s+|=)[\'"]?([A-Za-z_][A-Za-z0-9_.]*)=')
@@ -152,10 +155,9 @@ def secret_like(name):
         return True
     if any(x in NOT_SECRET for x in w):
         return False
-    if any(x in SECRET_WORDS for x in w):
-        return True
-    return any(x == 'KEY' and i > 0 and w[i - 1] in KEY_AFTER for i, x in enumerate(w)) or \
-        any(x.endswith(('APIKEY', 'SECRETKEY', 'PRIVATEKEY', 'AUTHKEY', 'ACCESSKEY')) for x in w)
+    hits = [i for i, x in enumerate(w) if x in SECRET_WORDS or (x == 'KEY' and i > 0 and w[i - 1] in KEY_AFTER)
+            or x.endswith(('APIKEY', 'SECRETKEY', 'PRIVATEKEY', 'AUTHKEY', 'ACCESSKEY'))]
+    return bool(hits) and not any(x in NOT_SECRET_AFTER for x in w[hits[-1] + 1:])
 
 
 def arg_secrets(text):
@@ -597,6 +599,7 @@ def git(*args, cwd=None, timeout=900):
     return subprocess.run(['git', *args], cwd=cwd, capture_output=True, env=ENV, timeout=timeout)
 
 
+LS_REMOTE_TIMEOUT = 60
 _reported = []
 
 
@@ -611,19 +614,24 @@ def heads(owner, repo):
     """{branch: sha}, {} for a repository that is gone, or None when GitHub would not answer."""
     for wait in (0, 5, 30):
         time.sleep(wait)
-        r = git('ls-remote', '--heads', '--end-of-options', f'https://github.com/{owner}/{repo}.git', timeout=60)
+        try:
+            r = git('ls-remote', '--heads', '--end-of-options', f'https://github.com/{owner}/{repo}.git', timeout=LS_REMOTE_TIMEOUT)
+        except subprocess.TimeoutExpired:  # GitHub stalled: a failed attempt like any other
+            err = f'no answer in {LS_REMOTE_TIMEOUT} s'
+            continue
         if r.returncode == 0:
             break
-        err = r.stderr.decode()
+        err = r.stderr.decode('utf8', 'replace')
         if 'not found' in err.lower() or 'error: 404' in err:
             return {}
     else:
         _report(f'ls-remote {owner}/{repo}', err)
         return None
     h = {}
-    for line in r.stdout.decode().splitlines():
-        sha, ref = line.split('\t')
-        h[ref[len('refs/heads/'):]] = sha
+    for line in r.stdout.decode('utf8', 'replace').splitlines():
+        sha, tab, ref = line.partition('\t')
+        if tab and ref.startswith('refs/heads/'):
+            h[ref[len('refs/heads/'):]] = sha
     return h
 
 
@@ -685,11 +693,35 @@ def history(gitdir, branch, paths):
     return files, sets, secs
 
 
+def load_part(part_file):
+    """The saved part of a repository, or None when there is none or it cannot be read (it is then rebuilt)."""
+    try:
+        with open(part_file) as fh:
+            part = json.load(fh)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as e:
+        _report(f'saved part {os.path.basename(part_file)}', f'unreadable, rebuilding it: {e}')
+        return None
+    return part if isinstance(part, dict) else None
+
+
+def build_repo_safe(owner, repo, rests, state_dir, work):
+    """build_repo(), with anything it did not expect turned into a failed repository: one repository never
+    stops the build. Its saved part is kept, like for an unreachable one."""
+    try:
+        return build_repo(owner, repo, rests, state_dir, work)
+    except Exception as e:
+        _report(f'build {owner}/{repo}', f'{type(e).__name__}: {e}')
+        old = load_part(os.path.join(state_dir, 'repos', f'{owner}__{repo}.json'.lower()))
+        return f'{owner}/{repo}', old, f'error: {type(e).__name__}' + (' (kept old part)' if old else '')
+
+
 def build_repo(owner, repo, rests, state_dir, work):
     """Rebuild one repository's part when its branch heads changed; otherwise reuse the saved part."""
     name = f'{owner}/{repo}'
     part_file = os.path.join(state_dir, 'repos', f'{owner}__{repo}.json'.lower())
-    old = json.load(open(part_file)) if os.path.exists(part_file) else None
+    old = load_part(part_file)
     h = heads(owner, repo)
     if h is None:
         return name, old, 'unreachable' + (' (kept old part)' if old else '')
@@ -761,18 +793,30 @@ def merge_part(index, name, part):
     saved by an older build were made without these checks). What fails is left out and counted."""
     if not isinstance(part, dict):
         return reject('part: not an object')
+    # An id is the first 10 hex digits of a hash of the content, short enough that a template author can make
+    # a field set with the id of someone else's. So an id must be the one its content gives, and an id the index
+    # already has with other content is left out here together with the file versions that point at it: the
+    # entry that came first is never replaced.
     sets = {}
     for i, v in (part.get('sets') or {}).items():
-        if SET_ID.match(str(i)) and _keys_ok(v):
-            sets[i] = v
-        else:
+        if not (SET_ID.match(str(i)) and _keys_ok(v)):
             reject('part: field set with a bad id or key')
+        elif set_id(v) != i:
+            reject('part: field set whose id is not the id of its content')
+        elif index['sets'].get(i, v) != v:
+            reject('part: field set with the id of a different set in the index')
+        else:
+            sets[i] = v
     secs = {}
     for i, v in (part.get('secrets') or {}).items():
-        if SET_ID.match(str(i)) and _sec_ok(v):
-            secs[i] = v
-        else:
+        if not (SET_ID.match(str(i)) and _sec_ok(v)):
             reject('part: secret info with a bad id or key')
+        elif sec_id(v) != i:
+            reject('part: secret info whose id is not the id of its content')
+        elif index['secrets'].get(i, v) != v:
+            reject('part: secret info with the id of a different one in the index')
+        else:
+            secs[i] = v
     files = {}
     for k, v in (part.get('files') or {}).items():
         key = f'{name}/{k}'
@@ -898,12 +942,12 @@ def main():
              'apps': apps_out, 'repos': {}, 'sets': {}, 'secrets': {}, 'files': {}}
     status = {}
     with ThreadPoolExecutor(a.jobs) as ex:
-        futs = [ex.submit(build_repo, o, r, rests, a.state, a.work) for (o, r), rests in targets]
+        futs = [ex.submit(build_repo_safe, o, r, rests, a.state, a.work) for (o, r), rests in targets]
         for n, fut in enumerate(futs, 1):
             name, part, how = fut.result()
             status[name] = how
             if n % 100 == 0:
-                bad = sum(1 for v in status.values() if v.startswith(('unreachable', 'clone failed', 'timeout')))
+                bad = sum(1 for v in status.values() if v.startswith(('unreachable', 'clone failed', 'timeout', 'error')))
                 print(f'{n}/{len(futs)} {time.time() - t0:.0f}s, {bad} failed', flush=True)
                 if bad == n:
                     ex.shutdown(wait=False, cancel_futures=True)

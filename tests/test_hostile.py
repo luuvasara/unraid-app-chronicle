@@ -5,7 +5,7 @@ made inert, and that one bad entry never stops the build.
 
 usage: python3 -I tests/test_hostile.py [path/to/build.py]
 No network: the end-to-end runs use a feed file and a stand-in git that only answers ls-remote."""
-import gzip, importlib.util, json, os, subprocess, sys, tempfile
+import contextlib, gzip, importlib.util, io, json, os, subprocess, sys, tempfile
 
 BUILD = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', 'build.py'))
 spec = importlib.util.spec_from_file_location('build', BUILD)
@@ -226,7 +226,163 @@ def end_to_end():
           'a bad entry saved by an older build is checked again at output: left out, or its bad link emptied')
 
 
-for name, fn in [('feed', feed_tests), ('targets', target_tests), ('parse', parse_tests), ('feed size', feed_size_test), ('end to end', end_to_end)]:
+# --- secret-like names ------------------------------------------------------------------------------------------
+def secret_tests():
+    yes = ['PASSWORD', 'DB_PASSWORD', 'ADMIN_USER_PASSWORD', 'DB_USER_PASSWORD', 'SMTP_HOST_PASSWORD', 'userPassword', 'Host token',
+           'MYSQL_USER_PASS', 'USER_API_KEY', 'NAME_SECRET', 'PORT_TOKEN', 'TYPE_PSK', 'TIME_TOKEN', 'USERNAME_PASSWORD', 'API_KEY', 'DATABASE_URL']
+    no = ['PASSWORD_FILE', 'TOKEN_EXPIRY', 'TOKEN_NAME', 'PASSWORD_TYPE', 'API_KEY_NAME', 'SECRET_HOST', 'TOKEN_PORT', 'PASSWORD_USER',
+          'TOKEN_TIME', 'DB_USER_PASSWORD_FILE', 'USER_PASSWORD_REQUIREMENTS', 'NEXT_PRIVATE_SMTP_HOST', 'MYSQL_RANDOM_ROOT_PASSWORD', 'ALLOW_EMPTY_PASSWORD', 'PUBLIC_KEY', 'DB_USER', 'DB_HOST',
+          'USER_NAME', 'KEY', 'PUID', '']
+    bad = [n for n in yes if not B.secret_like(n)]
+    t(not bad, 'a word that says whose secret it is does not hide the secret (USER, HOST, NAME, ... in front)' + (f': missed {bad}' if bad else ''))
+    bad = [n for n in no if B.secret_like(n)]
+    t(not bad, 'control: names that describe a secret, and plain names, are still not secret-like' + (f': {bad}' if bad else ''))
+    dead = sorted(x for x in B.NOT_SECRET | getattr(B, 'NOT_SECRET_AFTER', set()) | B.SECRET_WORDS | B.KEY_AFTER if B.words(x) != [x])
+    t(not dead, 'every entry of the word lists is one word, so it can match' + (f': {dead} never can' if dead else ''))
+    pr = B.parse('<Container><Name>a</Name><Config Type="Variable" Target="DB_USER_PASSWORD"/><Config Type="Variable" Target="DB_USER"/></Container>')
+    t(pr is not None and pr[1]['s'] == ['variable:DB_USER_PASSWORD'], 'a template lists DB_USER_PASSWORD as secret-like, DB_USER not')
+
+
+# --- merging parts: ids -----------------------------------------------------------------------------------------
+def merge_tests():
+    def index():
+        return {'repos': {}, 'sets': {}, 'secrets': {}, 'files': {}}
+
+    def part(sets, secs=None, files=None):
+        return {'heads': {'main': SHA40}, 'sets': sets, 'secrets': secs or {}, 'files': files or {}}
+
+    a, b = ['path:/config', 'variable:PUID'], ['path:/config', 'variable:EVIL']
+    ia = B.set_id(a)
+    sa, sb = {'m': ['variable:PW'], 's': [], 'x': []}, {'m': [], 's': ['variable:OTHER'], 'x': []}
+    ja = B.sec_id(sa)
+    before = dict(B.REJECTED)
+    ix = index()
+    B.merge_part(ix, 'victim/repo', part({ia: a}, {ja: sa}, {'main/a.xml': [[1, 'abcdef1', ia, ja]]}))
+    B.merge_part(ix, 'same/repo', part({ia: a}, {ja: sa}, {'main/b.xml': [[2, 'abcdef2', ia, ja]]}))
+    t(ix['sets'] == {ia: a} and len(ix['files']) == 2 and B.REJECTED == before,
+      'control: two repositories with the same field set share its id, nothing is left out')
+    # a part file whose id does not belong to its content (written by hand, or by something else than this build)
+    B.merge_part(ix, 'forged/repo', part({ia: b}, {ja: sb}, {'main/c.xml': [[3, 'abcdef3', ia, ja]], 'main/d.xml': [[3, 'abcdef3', ia, None]]}))
+    t(ix['sets'][ia] == a and ix['secrets'][ja] == sa, 'a set or secret info under an id that is not its own does not replace the entry in the index')
+    t(not any(k.startswith('forged/repo/') for k in ix['files']), 'the file versions that point at such an id are left out')
+    t(sum(B.REJECTED.values()) > sum(before.values()), 'and that is counted')
+    # the same forged part merged FIRST: it must not take the id before its owner arrives
+    ix = index()
+    B.merge_part(ix, 'aa-forged/repo', part({ia: b}, {ja: sb}, {'main/c.xml': [[3, 'abcdef3', ia, ja]]}))
+    t(ia not in ix['sets'] and ja not in ix['secrets'] and not ix['files'], 'an id that is not the id of its content never enters the index, also when the id is still free')
+    B.merge_part(ix, 'victim/repo', part({ia: a}, {ja: sa}, {'main/a.xml': [[1, 'abcdef1', ia, ja]]}))
+    t(ix['sets'].get(ia) == a and ix['secrets'].get(ja) == sa and 'victim/repo/main/a.xml' in ix['files'], 'so the repository whose content has that id is indexed in full afterwards')
+    # a real collision: two contents with the same id. Not findable in a test for a 40-bit id, so ids are
+    # shortened to a hash of the first key (first entry of m for secret infos) while this part runs.
+    real_set, real_sec = B.set_id, B.sec_id
+    B.set_id = lambda f: real_set(f[:1])
+    B.sec_id = lambda v: real_set(v['m'][:1]) if (v['m'] or v['s'] or v['x']) else None
+    try:
+        ix = index()
+        i2, j2 = B.set_id(a), B.sec_id(sa)
+        sc = {'m': ['variable:PW'], 's': ['variable:OTHER'], 'x': []}
+        t(B.set_id(b) == i2 and b != a and B.sec_id(sc) == j2 and sc != sa, 'control: the two contents really have the same id')
+        B.merge_part(ix, 'victim/repo', part({i2: a}, {j2: sa}, {'main/a.xml': [[1, 'abcdef1', i2, j2]]}))
+        n0 = sum(B.REJECTED.values())
+        B.merge_part(ix, 'zz-attacker/repo', part({i2: b}, {}, {'main/x.xml': [[5, 'abcdef5', i2, None]]}))
+        t(ix['sets'].get(i2) == a, 'a later field set with the id of another one does not replace it')
+        t('zz-attacker/repo/main/x.xml' not in ix['files'] and sum(B.REJECTED.values()) > n0,
+          'the later repository\'s versions with that id are left out and counted, not shown with the wrong fields')
+        t(ix['files'].get('victim/repo/main/a.xml') == [[1, 'abcdef1', i2, j2]], 'the first repository keeps its versions')
+        other = ['port:80/tcp']
+        io = B.set_id(other)
+        B.merge_part(ix, 'zz-attacker/two', part({io: other}, {j2: sc}, {'main/y.xml': [[6, 'abcdef6', io, j2]], 'main/z.xml': [[6, 'abcdef6', io, None]]}))
+        t(ix['secrets'].get(j2) == sa and 'zz-attacker/two/main/y.xml' not in ix['files'] and 'zz-attacker/two/main/z.xml' in ix['files'],
+          'the same for secret infos; versions of that repository without the id stay')
+    finally:
+        B.set_id, B.sec_id = real_set, real_sec
+
+
+# --- one repository never stops the build -----------------------------------------------------------------------
+def repo_failure_tests():
+    real_git, real_sleep = B.git, B.time.sleep
+    calls, waits = [], []
+    B.time.sleep = waits.append
+
+    def stalled(*args, **kw):
+        calls.append(args[0])
+        raise subprocess.TimeoutExpired(['git', *args], kw.get('timeout'))
+    try:
+        B.git = stalled
+        h = B.heads('own', 'repo')
+        t(h is None and calls == ['ls-remote'] * 3, f'an ls-remote that never answers is a failed attempt, tried again, then "unreachable" (got {h!r} after {len(calls)} calls)')
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, 'repos'))
+            old = {'v': B.PART_VERSION, 'heads': {'main': SHA40}, 'paths': {'main': ['a.xml']}, 'files': {}, 'sets': {}, 'secrets': {}}
+            json.dump(old, open(os.path.join(d, 'repos', 'own__repo.json'), 'w'))
+            r = B.build_repo('own', 'repo', ['main/a.xml'], d, d)
+            t(r == ('own/repo', old, 'unreachable (kept old part)'), f'the repository is reported unreachable and keeps its saved part (got {r[2]!r})')
+        answers = [None, subprocess.CompletedProcess([], 0, f'{SHA40}\trefs/heads/main\nwarning without a tab\n{SHA40}\trefs/heads/dev\n'.encode(), b'')]
+
+        def second_try(*args, **kw):
+            a = answers.pop(0)
+            if a is None:
+                raise subprocess.TimeoutExpired(['git', *args], kw.get('timeout'))
+            return a
+        B.git = second_try
+        h = B.heads('own', 'repo')
+        t(h == {'main': SHA40, 'dev': SHA40}, 'control: an answer on the second try is used; a line that is not "sha<TAB>ref" is skipped')
+        B.git = lambda *a, **k: subprocess.CompletedProcess([], 128, b'', b'remote: Repository not found.')
+        t(B.heads('own', 'repo') == {}, 'control: a repository that is gone is still "gone", not "unreachable"')
+
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, 'repos'))
+            pf = os.path.join(d, 'repos', 'own__repo.json')
+            open(pf, 'w').write('{"v": 3, "heads": {"main"')  # cut off in the middle
+            B.git = stalled
+            r = B.build_repo('own', 'repo', ['main/a.xml'], d, d)
+            t(r == ('own/repo', None, 'unreachable'), 'a saved part that cannot be read counts as no saved part')
+            real_build = B.build_repo
+
+            def boom(*a, **k):
+                raise RuntimeError('unexpected')
+            B.build_repo = boom
+            try:
+                json.dump(old, open(pf, 'w'))
+                r = B.build_repo_safe('own', 'repo', ['main/a.xml'], d, d)
+                t(r == ('own/repo', old, 'error: RuntimeError (kept old part)'), f'anything unexpected in one repository is its own failure, the saved part is kept (got {r[2]!r})')
+            finally:
+                B.build_repo = real_build
+    finally:
+        B.git, B.time.sleep = real_git, real_sleep
+    # the whole build with a repository that fails in a way nobody planned for
+    with tempfile.TemporaryDirectory() as d:
+        json.dump({'applist': [app('good')], 'last_updated_timestamp': FEED_TS}, open(os.path.join(d, 'feed.json'), 'w'))
+        real_build, argv = B.build_repo, sys.argv
+
+        def boom2(*a, **k):
+            raise RuntimeError('unexpected')
+        B.build_repo = boom2
+        sys.argv = ['build.py', '--feed', os.path.join(d, 'feed.json'), '--jobs', '1'] + [x for n in ('state', 'out', 'work', 'changes') for x in ('--' + n, os.path.join(d, n))]
+        how = None
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                B.main()
+            how = json.load(open(os.path.join(d, 'state', 'status.json'))).get('own/repo')
+        except BaseException as e:
+            how = f'the build stopped: {type(e).__name__}'
+        finally:
+            B.build_repo, sys.argv = real_build, argv
+        t(how == 'error: RuntimeError' and os.path.exists(os.path.join(d, 'out', 'index.json')),
+          f'the build goes on and writes the index; the repository is listed as failed in status.json (got {how!r})')
+    # end to end: a cut-off part file next to a good repository
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, 'state', 'repos'))
+        open(os.path.join(d, 'state', 'repos', 'own__repo.json'), 'w').write('{"v": 3, "heads": {"main"')
+        r = run_build(d, {'applist': [app('good')], 'last_updated_timestamp': FEED_TS})
+        st = json.load(open(os.path.join(d, 'state', 'status.json'))) if os.path.exists(os.path.join(d, 'state', 'status.json')) else {}
+        t(r.returncode == 0 and os.path.exists(os.path.join(d, 'out', 'index.json')) and st.get('own/repo', '').startswith('clone failed'),
+          'a cut-off saved part does not stop the build: the repository is rebuilt (here: clone failed, no network)'
+          + ('' if r.returncode == 0 else ': ' + r.stderr.strip()[-200:]))
+
+
+for name, fn in [('feed', feed_tests), ('targets', target_tests), ('parse', parse_tests), ('feed size', feed_size_test), ('end to end', end_to_end),
+                 ('secret names', secret_tests), ('merge ids', merge_tests), ('repository failures', repo_failure_tests)]:
     guard(name, fn)
 print(f'{len(FAILS)} failed' if FAILS else 'all passed')
 sys.exit(1 if FAILS else 0)

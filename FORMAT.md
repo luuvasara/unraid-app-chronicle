@@ -76,8 +76,9 @@ One JSON document, served as `index.json.gz` (gzip) and `index.json`. Rebuilt on
     JWT, HMAC, WG, WIREGUARD, SHARED, PRODUCT, SERIAL and similar; or the whole name is a database URL
     (DATABASE_URL, CONNECTION_STRING, ...). It is not secret-like when any word describes rather than
     holds the secret: FILE, PATH, DIR, LENGTH, ENABLE(D), DISABLE(D), POLICY, EXPIRY, TTL, TIMEOUT, MIN,
-    MAX, TYPE, MODE, METHOD, HEADER, PORT, HOST, USER, USERNAME, NAME, PUBLIC, PASSIVE, THROUGH, RANDOM,
-    ALLOW, EMPTY, VALIDITY, TIME, GENERATE, SKIP and so on (MYSQL_RANDOM_ROOT_PASSWORD is a yes/no switch). A Redis URL
+    MAX, MODE, METHOD, HEADER, PUBLIC, PASSIVE, THROUGH, RANDOM, ALLOW, EMPTY, VALIDITY, GENERATE, SKIP
+    and so on (MYSQL_RANDOM_ROOT_PASSWORD is a yes/no switch). TYPE, PORT, HOST, USER, USERNAME, NAME and
+    TIME do that only after the secret word: TOKEN_NAME is not secret-like, DB_USER_PASSWORD is. A Redis URL
     is not counted: it rarely carries a password.
     The lists are in `build.py`; a change to them is a new build, not a new format.
   - `x`: secret-like keys in the default `ExtraParams` or `PostArgs`: `--password`-style flags
@@ -106,6 +107,9 @@ that cannot be read, or an index that would fail these checks, does, and the las
   characters with no empty, `.` or `..` segment and no backslash, is cloned and indexed.
 - Field keys (in `sets` and `secrets`): at most 512 characters and no control character; a template
   version with more than 2000 fields or any key that fails is left out of the history.
+- Ids of `sets` and `secrets`: an id is always the id of its content. The id is short (10 hex digits), so two
+  different contents can have the same one; the index then keeps the first, and the versions of a later
+  repository that point at that id are left out.
 - `files`: at most 500 versions per template (the newest are kept); 200000 files and 100000 apps in all.
 - `first_seen`, `last_seen`, `feed_updated`: whole Unix seconds, not more than a day ahead. A feed whose
   `last_updated_timestamp` fails is refused.

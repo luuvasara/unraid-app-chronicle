@@ -107,4 +107,5 @@ changelog cannot be rebuilt from a later feed. `python3 build.py --help` lists t
 Every value from the feed and from the templates is treated as untrusted: it is checked for type,
 length, characters and (for links) the `http`/`https` scheme before it reaches the index, and what
 fails is left out and counted in the build log. The limits are in [FORMAT.md](FORMAT.md).
-`python3 -I tests/test_hostile.py` runs the hostile-input tests (no network needed).
+`python3 -I tests/test_hostile.py` runs the hostile-input tests (no network needed);
+`python3 -I tests/test_workflow.py` runs the daily build's commit-and-push step against a local repository.
