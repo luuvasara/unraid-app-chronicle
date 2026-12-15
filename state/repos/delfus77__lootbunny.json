@@ -1,0 +1,1 @@
+{"files":{"main/unraid/lootbunny.xml":[[1797265408,"d4d46af","0bcb463bfc",null]]},"heads":{"main":"ea0bb5c78013e4a35787988f8ad7edf32a9fd116"},"paths":{"main":["unraid/lootbunny.xml"]},"secrets":{},"sets":{"0bcb463bfc":["path:/config","port:8080/tcp","variable:PGID","variable:PUID"]},"v":3}

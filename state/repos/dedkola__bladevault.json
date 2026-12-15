@@ -1,1 +1,1 @@
-{"files":{"main/templates/bladevault.xml":[[1784126972,"c4f830e","1535ea5d3b",null]]},"heads":{"main":"6669edbf55bb366945e6a262407745b0880b4cc1"},"paths":{"main":["templates/bladevault.xml"]},"secrets":{},"sets":{"1535ea5d3b":["path:/app/data","port:3000/tcp"]},"v":3}
+{"files":{"main/templates/bladevault.xml":[[1784126972,"c4f830e","1535ea5d3b",null]]},"heads":{"main":"6aae841577edc76246086ff1db4fa5af048708f1"},"paths":{"main":["templates/bladevault.xml"]},"secrets":{},"sets":{"1535ea5d3b":["path:/app/data","port:3000/tcp"]},"v":3}
