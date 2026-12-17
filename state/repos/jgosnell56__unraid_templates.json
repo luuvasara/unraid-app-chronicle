@@ -1,0 +1,1 @@
+{"files":{"main/templates/my-alta-control.xml":[[1795188679,"0fc4b02","a24b9031c0",null]]},"heads":{"main":"34cb9e93791ced36b0f350e5d407f0cb7174fd06"},"paths":{"main":["templates/my-alta-control.xml"]},"secrets":{},"sets":{"a24b9031c0":["path:/data","path:/sys/fs/cgroup","port:443/tcp"]},"v":3}
