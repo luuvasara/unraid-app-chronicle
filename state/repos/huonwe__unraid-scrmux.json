@@ -1,0 +1,1 @@
+{"files":{"main/templates/scrmux.xml":[[1797512396,"265b4bf","5aabd04edf",null]]},"heads":{"main":"325248ff19db66d4449cdecc7f579d6cdf128e5b"},"paths":{"main":["templates/scrmux.xml"]},"secrets":{},"sets":{"5aabd04edf":["path:/data","variable:DATA_DIR","variable:DOMAIN","variable:LISTEN","variable:TLS"]},"v":3}
