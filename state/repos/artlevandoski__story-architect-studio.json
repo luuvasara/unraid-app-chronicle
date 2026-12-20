@@ -1,0 +1,1 @@
+{"files":{"main/templates/story-architect-studio.xml":[[1797708058,"75a2d8e","ed6af92dab",null]]},"heads":{"main":"75a2d8e6839240590741a2cf43305de0d4312bab"},"paths":{"main":["templates/story-architect-studio.xml"]},"secrets":{},"sets":{"ed6af92dab":["path:/data","port:8080/tcp","variable:PGID","variable:PUID"]},"v":3}

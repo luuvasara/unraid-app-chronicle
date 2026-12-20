@@ -1,0 +1,1 @@
+{"files":{"main/m3u-stream-manager.xml":[[1797747833,"b3b7c30","4551ca7f36",null]]},"heads":{"main":"b3b7c30c4ae5c3bd6f60a10dfcc202e93937f254"},"paths":{"main":["m3u-stream-manager.xml"]},"secrets":{},"sets":{"4551ca7f36":["path:/data","path:/m3u","port:8082/tcp","variable:PGID","variable:PUID","variable:TZ"]},"v":3}
