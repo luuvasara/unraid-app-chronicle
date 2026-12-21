@@ -1,0 +1,1 @@
+{"files":{"main/unraid/sonos-jukebox.xml":[[1797803345,"9f561b8","b07b9185a0",null]]},"heads":{"main":"d7b9a0bc7900acd05e29bab54189f82ca08c98a1"},"paths":{"main":["unraid/sonos-jukebox.xml"]},"secrets":{},"sets":{"b07b9185a0":["path:/data","variable:MARKET","variable:PORT"]},"v":3}
