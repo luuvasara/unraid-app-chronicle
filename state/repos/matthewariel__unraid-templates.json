@@ -1,0 +1,1 @@
+{"files":{"main/templates/dsp-nebula.xml":[[1797852949,"50ddf7c","a3468f6fe4",null]]},"heads":{"main":"1491f0112515ca3cfc5a3b7118c5ea423d283abb"},"paths":{"main":["templates/dsp-nebula.xml"]},"secrets":{},"sets":{"a3468f6fe4":["path:/appdata","path:/backups","port:6080/tcp","port:8469/tcp","variable:PGID","variable:PUID","variable:WEBUI"]},"v":3}
