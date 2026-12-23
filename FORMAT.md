@@ -34,9 +34,17 @@ One JSON document, served as `index.json.gz` (gzip) and `index.json`. Rebuilt on
   - Containers: `name`, `template_url`, `repository` (the image), `registry`, `support`, `project` and
     `ca_repo`, from the feed's `Name`, the address, `Repository`, `Registry`, `Support`, `Project` and
     `Repo`, as last seen.
-  - Plugins: `name`, `plugin_url`, `template_url`, `author`, `support`, `project`, `ca_repo`, `min_ver`
-    and `max_ver`, from `Name`, `PluginURL`, `TemplateURL`, `PluginAuthor` (else `Author`), `Support`,
-    `Project`, `Repo`, `MinVer` and `MaxVer`. Plugins have no `files` history.
+  - Plugins: `name`, `plugin_url`, `template_url`, `author`, `support`, `project`, `ca_repo`, `min_ver`,
+    `max_ver` and `version`, from `Name`, `PluginURL`, `TemplateURL`, `PluginAuthor` (else `Author`), `Support`,
+    `Project`, `Repo`, `MinVer`, `MaxVer` and `pluginVersion`. Plugins have no `files` history.
+  - `version` (plugins): the version the feed read from the .plg. When the feed could not read one, the
+    last known version stays. `version_since`: the `feed_updated` of the first build that saw this
+    version, or of the backdated feed that first showed it; 1606999352 (2020-12-03, the first feed)
+    means that day or earlier. Absent when unknown.
+  - `pushed` (containers): when the image last got an update, as the feed read it from the registry. Absent
+    when unknown.
+  - Readers must ignore members they do not know: `version`, `version_since` and `pushed` were added
+    without a new format number.
   - `github`: the `owner/repo` of a GitHub address, empty for other hosts.
   - `flags`: which of `Deprecated`, `Blacklist`, `ModeratorComment` and `Incompatible` the feed sets.
     Only their presence is kept, never the comment text.
@@ -101,7 +109,9 @@ that cannot be read, or an index that would fail these checks, does, and the las
 - `first_seen`, `last_seen`, `feed_updated`: whole Unix seconds, not more than a day ahead. A feed whose
   `last_updated_timestamp` fails is refused.
 - A feed over 256 MiB is refused before it is parsed. A feed with less than half the apps the catalog
-  lists (once it lists 500 or more) is refused as truncated. An index over 64 MiB is not published.
+  lists (once it lists 500 or more) is refused as truncated. One in which more than 30% of the addresses
+  have no branch, or more than 1% are a path of the machine that built the feed, is refused as damaged. An
+  index over 64 MiB is not published.
 - Output: `index.json`, `summary.json` and `changes/*.jsonl` are JSON with every non-ASCII character and
   every `<`, `>` and `&` written as a `\u` escape, so no string in them can act as markup even when a
   reader embeds the JSON in a page. Readers should still escape every value for where they show it.
@@ -120,6 +130,49 @@ and writes none.
 ```
 
 - `event`: `added`, `removed`, `returned` (a removed app is listed again), `changed`, `moved`.
-- `kind`, `key`, `name`: as in `apps`. `moved` also has `from`, the earlier key.
-- `changes` (`changed`, `moved`): `{field: [old, new]}` for the `apps` fields that differ.
+- `kind`, `key`, `name`: as in `apps`. `moved` also has `from`, the earlier key. `added` has the
+  `version` of a plugin.
+- `changes` (`changed`, `moved`, `returned`): `{field: [old, new]}` for the fields that differ: those of
+  `apps`, and these, which are kept in `state/catalog.json` and here but not in the index:
+  - `icon` (address), `license` (the name the author gives), `categories` (sorted list), `min_ver` and
+    `max_ver` of containers.
+  - `marks`: which of `Beta`, `Official`, `LTOfficial`, `CABlacklist` and `Recommended` the feed sets.
+  - `privileged`: `true` or `false`. `network`: `bridge`, `host`, `none`, `other` (any other name; the
+    name itself is not kept) or empty.
 - `date` and `time` are the feed's `last_updated_timestamp` (UTC date).
+- A change of `pushed` is not an event. It is in the monthly numbers below.
+
+### Backdated entries
+
+Entries from before the first build come from the public git history of the feed,
+https://github.com/Squidly271/AppFeed, read commit by commit. They have two more members:
+
+- `backfilled`: `true`.
+- `source`: the full sha of the commit in that repository whose `applicationFeed.json` shows the change.
+  `date` and `time` are the commit time.
+
+From the feed of the first build (2026-11-06) on, backdated entries only add the fields that the daily build did not
+record yet, plugin versions among them.
+
+A feed that is missing, is not JSON, has no app list, lists less than half of the apps or has damaged
+addresses (2025-07-30 to 2025-08-03) is a gap, never a removal. `removed` is written when every feed over
+at least a day, and at least two feeds, lack the app; it carries the time of the first of them. Shorter
+absences, and field changes taken back within a day, are counted in `history/coverage.json` and not
+written; every plugin version is. That file lists the first and last commit read, the number of feeds per
+day and every gap with its reason.
+
+`history/baseline.json` is the catalog as of the first commit. `history/removed.json` has the last known
+record of every app that left the catalog before the first build, in the shape of `apps`.
+
+## Monthly numbers
+
+`metrics/YYYY.json`, also as `.gz`: downloads, stars and the time of the last image update, once a month.
+
+```json
+{"format": 1, "months": [["2026-11", 1794040000]], "apps": {"...key...": [[74480, 12, 1793900000]]}}
+```
+
+- `months`: the month and the time of the feed the numbers come from (the first good one of the month).
+- `apps`: per key one entry per month, in the same order: `[downloads, stars, pushed]`, `null` for a
+  number the feed does not have and for a month without the app. For plugins `downloads` is the number of
+  installs the feed counts, and the other two are `null`.

@@ -151,7 +151,7 @@ def run_build(d, feed, catalog=None, parts=None, env=None):
     e = dict(os.environ, PATH=os.path.join(d, 'bin') + ':' + os.environ.get('PATH', ''), **(env or {}))
     e.pop('INDEX_GIT_TOKEN', None)
     return subprocess.run([sys.executable, '-I', BUILD, '--feed', os.path.join(d, 'feed.json'), '--state', os.path.join(d, 'state'),
-                           '--out', os.path.join(d, 'out'), '--work', os.path.join(d, 'work'), '--changes', os.path.join(d, 'changes'), '--jobs', '2'],
+                           '--out', os.path.join(d, 'out'), '--work', os.path.join(d, 'work'), '--changes', os.path.join(d, 'changes'), '--metrics', os.path.join(d, 'metrics'), '--history', os.path.join(d, 'history'), '--jobs', '2'],
                           capture_output=True, text=True, env=e, timeout=300)
 
 

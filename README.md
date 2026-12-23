@@ -63,14 +63,21 @@ repository that listed it, whether it was marked deprecated or blacklisted, and 
 and last seen. The template history of a removed app stays in the index too.
 
 Plugins are kept the same way, with links only: name, plugin (`.plg`) address, its catalog template
-address, author, support and project links, the supported Unraid versions, and the same flags and
-dates. Nothing from the plugin files themselves is stored. With the last known
-address, a removed app's template can still be found in its author's repository, or in that
+address, author, support and project links, the supported Unraid versions, the current version and
+since when, and the same flags and dates. The version is the only thing kept from a plugin file, as the
+feed read it. With the last known address, a removed app's template can still be found in its author's repository, or in that
 repository's history, for as long as the repository exists.
 
 Each build also appends what changed in the catalog since the previous one (apps added, removed,
-listed again, moved to a new address, or with changed references) to `changes/YYYY.jsonl`, one line
-per change, so the catalog's own history can be followed day by day.
+listed again, moved to a new address, or with a changed plugin version, image, link, flag, category or
+supported Unraid version) to `changes/YYYY.jsonl`, one line per change, so the catalog's own history can
+be followed day by day. Once a month it adds downloads, stars and the time of the last image update to
+`metrics/YYYY.json`.
+
+The changelog starts in December 2020. Entries from before the first daily build were compiled from the
+public git history of the feed, https://github.com/Squidly271/AppFeed, and are marked `backfilled` with
+the commit each one comes from. `history/coverage.json` lists the days that have a feed, so a gap can
+be told from a quiet day. The scripts are in `backfill/`.
 
 ## Building it yourself
 

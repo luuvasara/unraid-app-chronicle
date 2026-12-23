@@ -79,7 +79,7 @@ ENV_ARG = re.compile(r'(?:^|\s)(?:-e|--env)(?:\s+|=)[\'"]?([A-Za-z_][A-Za-z0-9_.
 # fails is left out (a reference) or its whole entry is (an app with no usable address, name or image; a
 # template version with too many or bad fields). Each is counted in the build log; one bad entry never stops
 # the build, an index that would not pass check_index() does. FORMAT.md lists the same limits.
-LIMITS = {'text': 200, 'ver': 32, 'image': 255, 'url': 2048, 'path': 1024, 'key': 512, 'keys': 2000,
+LIMITS = {'text': 200, 'ver': 32, 'version': 64, 'categories': 30, 'image': 255, 'url': 2048, 'path': 1024, 'key': 512, 'keys': 2000,
           'versions': 500, 'apps': 100000, 'files': 200000, 'feed_bytes': 256 << 20, 'index_bytes': 64 << 20}
 # C0/C1 controls, DEL, zero-width and bidi overrides, line/paragraph separators, BOM, lone surrogates (which
 # json.dumps writes as \ud800 escapes that strict readers, PHP's json_decode among them, refuse outright).
@@ -271,7 +271,16 @@ def feed_time(feed, now=None):
 APP_FIELDS = {'name': 'Name', 'template_url': None, 'repository': 'Repository', 'registry': 'Registry',
               'support': 'Support', 'project': 'Project', 'ca_repo': 'Repo'}
 PLUGIN_FIELDS = {'name': 'Name', 'plugin_url': 'PluginURL', 'template_url': 'TemplateURL', 'author': None,
-                 'support': 'Support', 'project': 'Project', 'ca_repo': 'Repo', 'min_ver': 'MinVer', 'max_ver': 'MaxVer'}
+                 'support': 'Support', 'project': 'Project', 'ca_repo': 'Repo', 'min_ver': 'MinVer', 'max_ver': 'MaxVer',
+                 'version': 'pluginVersion'}
+# Kept in state/catalog.json and the changelog, not in the index, which stays small. See more_fields().
+MORE_FIELDS = ('icon', 'license', 'categories', 'marks', 'privileged', 'network')
+MORE_FIELDS_CONTAINER = MORE_FIELDS + ('min_ver', 'max_ver')
+MARKS = ('Beta', 'Official', 'LTOfficial', 'CABlacklist', 'Recommended')
+STATE_ONLY = ('pushed', 'version_since')  # current value only: a change of these is no event
+# Signed parts of an icon address (image hosts add them; they expire): dropped, so none ends up in the history.
+SIGNED = re.compile(r'[?&](?:token|access_token|key|api_?key|sig|signature|x-[a-z]+-[a-z-]+)=[^&#]*', re.I)
+NETWORKS = ('bridge', 'host', 'none', 'other', '')
 APP_FLAGS = ('Deprecated', 'Blacklist', 'ModeratorComment', 'Incompatible')
 
 
@@ -292,8 +301,67 @@ def app_key(a):
     return app_url(a) + '#' + _s(a.get('Repo'))
 
 
-URL_FIELDS = ('template_url', 'plugin_url', 'registry', 'support', 'project')
-TEXT_FIELDS = {'author': 'text', 'min_ver': 'ver', 'max_ver': 'ver'}
+URL_FIELDS = ('template_url', 'plugin_url', 'registry', 'support', 'project', 'icon')
+TEXT_FIELDS = {'author': 'text', 'min_ver': 'ver', 'max_ver': 'ver', 'version': 'version', 'license': 'version'}
+
+
+def _on(v):
+    if isinstance(v, list):  # the element was in the template twice
+        return any(_on(x) for x in v)
+    return v not in (None, '', False, 0, '0', 'false', 'False', 'no', 'No')
+
+
+def more_fields(a, plugin):
+    """The catalog facts that are not references: yes/no marks, the network type, the license name, the categories
+    and the icon address. No default, description or comment text."""
+    cats = a.get('CategoryList')
+    if not isinstance(cats, list):
+        cats = re.split(r'\s+', _s(a.get('Category'))) if isinstance(a.get('Category'), str) else []
+    net = _s(a.get('Network')).lower()
+    m = {'icon': SIGNED.sub('', _s(a.get('Icon'))), 'license': _s(a.get('License')) or _s(a.get('Licence')),
+         'categories': [_s(c).rstrip(':').replace(':', '-') for c in cats if _s(c)],
+         'marks': [f for f in MARKS if _on(a.get('RecommendedDate' if f == 'Recommended' else f))]}
+    if not plugin:
+        m.update(privileged=_on(a.get('Privileged')), network=net if net in NETWORKS else 'other',
+                 min_ver=_s(a.get('MinVer')), max_ver=_s(a.get('MaxVer')))
+        if _int(a.get('LastUpdate')):  # when the registry last got a new image, as the feed read it
+            m['pushed'] = _int(a.get('LastUpdate'))
+    return m
+
+
+def _int(v):
+    """A whole number from 1 to 10^13 given as a number or digits, else None."""
+    if isinstance(v, str) and v.isdigit() and len(v) <= 13:
+        v = int(v)
+    return v if isinstance(v, int) and not isinstance(v, bool) and 0 < v <= 10 ** 13 else None
+
+
+def feed_metrics(feed):
+    """{key: [downloads, stars, time of the last image update]} of every app the feed has a number for, null where it has
+    none (plugins: installs only)."""
+    out = {}
+    for a in feed.get('applist', []):
+        if isinstance(a, dict) and app_url(a):
+            m = [_int(a.get('downloads'))] + ([None, None] if a.get('Plugin') else [_int(a.get('stars')), _int(a.get('LastUpdate'))])
+            repo = clean_text(a.get('Repo'), LIMITS['text'])
+            if m != [None] * 3 and clean_url(app_url(a)) and repo is not None:
+                out[f'{app_url(a)}#{repo}'] = m
+    return out
+
+
+def add_metrics(doc, month, when, metrics):
+    """Adds one month to a year's metrics document, the first build of the month only. True when it was added."""
+    doc.setdefault('format', 1)
+    months = doc.setdefault('months', [])
+    apps = doc.setdefault('apps', {})
+    if month in [m[0] for m in months] or not metrics:
+        return False
+    for k in metrics:
+        apps.setdefault(k, [None] * len(months))
+    for k, v in apps.items():
+        v.append(metrics.get(k))
+    months.append([month, when])
+    return True
 
 
 def clean_record(key, r, now=None):
@@ -345,6 +413,21 @@ def clean_record(key, r, now=None):
         out['_first'] = v if isinstance(v, int) and 1e9 <= v <= now + 86400 else None
     if r.get('removed') is True:
         out['removed'] = True
+    if 'categories' in r:
+        cats = r['categories'] if isinstance(r['categories'], list) else []
+        cats = {clean_text(c, LIMITS['ver'] * 2) for c in cats if isinstance(c, str)}
+        out['categories'] = sorted(c for c in cats if c)[:LIMITS['categories']]
+    if 'marks' in r:
+        out['marks'] = sorted(f for f in MARKS if f in r['marks']) if isinstance(r['marks'], list) else []
+    for f in STATE_ONLY:
+        if f in r:
+            v = r[f]
+            if isinstance(v, int) and not isinstance(v, bool) and 1e9 <= v <= now + 86400:
+                out[f] = v
+    if 'privileged' in r:
+        out['privileged'] = r['privileged'] is True
+    if 'network' in r:
+        out['network'] = r['network'] if r['network'] in NETWORKS else 'other'
     if 'moved_from' in r:
         mf = r['moved_from'] if isinstance(r['moved_from'], list) else []
         out['moved_from'] = sorted({k for k in mf if isinstance(k, str) and len(k) <= LIMITS['url'] + LIMITS['text'] + 1
@@ -368,6 +451,7 @@ def feed_apps(feed, now=None):
             r = {k: (_s(a.get(f)) if f else (_s(a.get('PluginAuthor')) or _s(a.get('Author')))) for k, f in PLUGIN_FIELDS.items()}
         else:
             r = {k: (_s(a.get(f)) if f else app_url(a)) for k, f in APP_FIELDS.items()}
+        r.update(more_fields(a, plugin))
         r['kind'] = 'plugin' if plugin else 'container'
         r['flags'] = sorted(f for f in APP_FLAGS if a.get(f) not in (None, '', False, 'false', 'False'))
         fs = a.get('FirstSeen')
@@ -389,6 +473,15 @@ def _fields(r):
     return sorted(k for k in r if not k.startswith('_'))
 
 
+def wrong_addresses(apps):
+    """How many addresses are damaged, when that is too many for a usable feed, else 0. From 2025-07-30 to 2025-08-03 the feed gave
+    a path of its build machine (`//tmp/GitHub/...`), then no branch (`owner/repo//file.xml`), as the address of most templates.
+    Some 200 addresses without a branch are normal."""
+    paths = [k.split('#')[0].split('://', 1)[-1] for k in apps]
+    tmp, empty = sum('//tmp/' in p for p in paths), sum('//' in p for p in paths)
+    return empty if tmp * 100 > len(paths) or empty * 10 > len(paths) * 3 else 0
+
+
 def _image(ref):
     """Image name without tag or registry default, for matching an app that moved to a new address."""
     i = ref.lower().split('@')[0]
@@ -398,6 +491,20 @@ def _image(ref):
         if i.startswith(p):
             i = i[len(p):]
     return i
+
+
+def diff(c, r):
+    """{field: [old, new]} between a saved record and today's. A field the saved record never had (an older build did
+    not keep it) is a baseline, not a change; an empty plugin version is a failed read of the .plg, not a change."""
+    return {f: [c[f], r[f]] for f in _fields(r) if f in c and c[f] != r[f] and f not in STATE_ONLY and not (f == 'version' and not r[f])}
+
+
+def take(c, r, now):
+    if r.get('version') and c.get('version') != r['version'] and ('version' in c or 'last_seen' not in c):
+        c['version_since'] = now
+    for f in _fields(r):
+        if f != 'version' or r[f] or f not in c:
+            c[f] = r[f]
 
 
 def update_catalog(catalog, apps, now):
@@ -427,22 +534,20 @@ def update_catalog(catalog, apps, now):
             catalog[n] = c
             gone.remove(o)
             added.remove(n)
-            ch = {f: [c.get(f), apps[n][f]] for f in _fields(apps[n]) if c.get(f) != apps[n][f]}
+            ch = diff(c, apps[n])
             events.append({'event': 'moved', 'kind': apps[n]['kind'], 'key': n, 'from': o, 'name': apps[n]['name'], 'changes': ch})
-            for f in _fields(apps[n]):
-                c[f] = apps[n][f]
+            take(c, apps[n], now)
             c['last_seen'] = now
     for k in sorted(added):
         r = apps[k]
         if k in catalog:
             c = catalog[k]
             c.pop('removed', None)
-            events.append({'event': 'returned', 'kind': r['kind'], 'key': k, 'name': r['name']})
+            events.append({'event': 'returned', 'kind': r['kind'], 'key': k, 'name': r['name'], **({'changes': diff(c, r)} if diff(c, r) else {})})
         else:
             c = catalog[k] = {'first_seen': r['_first'] or now}
-            events.append({'event': 'added', 'kind': r['kind'], 'key': k, 'name': r['name']})
-        for f in _fields(r):
-            c[f] = r[f]
+            events.append({'event': 'added', 'kind': r['kind'], 'key': k, 'name': r['name'], **({'version': r['version']} if r.get('version') else {})})
+        take(c, r, now)
         c['last_seen'] = now
     for k in sorted(gone):
         c = catalog[k]
@@ -452,11 +557,10 @@ def update_catalog(catalog, apps, now):
         c = catalog[k]
         if c.get('last_seen') == now:
             continue
-        ch = {f: [c.get(f), r[f]] for f in _fields(r) if c.get(f) != r[f]}
+        ch = diff(c, r)
         if ch:
             events.append({'event': 'changed', 'kind': r['kind'], 'key': k, 'name': r['name'], 'changes': ch})
-            for f in ch:
-                c[f] = r[f]
+        take(c, r, now)
         c['last_seen'] = now
     return events
 
@@ -718,12 +822,14 @@ def main():
     ap.add_argument('--out', default='public')
     ap.add_argument('--work', default='work')
     ap.add_argument('--changes', default='changes')
+    ap.add_argument('--metrics', default='metrics')
+    ap.add_argument('--history', default='history')
     ap.add_argument('--jobs', type=int, default=8)
     ap.add_argument('--limit', type=int, default=0)
     a = ap.parse_args()
     t0 = time.time()
     feed = load_feed(a.feed)
-    for d in (a.work, a.out, a.state, a.changes):
+    for d in (a.work, a.out, a.state, a.changes, a.metrics, a.history):
         os.makedirs(d, exist_ok=True)
     if not isinstance(feed, dict) or not isinstance(feed.get('applist'), list):
         sys.exit('feed refused: no app list')
@@ -740,6 +846,8 @@ def main():
         # a truncated or emptied feed would mark most of the catalog removed in one go
         if listed >= 500 and len(apps) < listed // 2 and not os.environ.get('CHRONICLE_ALLOW_SHRINK'):
             sys.exit(f'feed refused: {len(apps)} usable apps, the catalog lists {listed} (set CHRONICLE_ALLOW_SHRINK=1 if that is right)')
+        if wrong_addresses(apps):  # it would move most of the catalog to addresses that do not exist
+            sys.exit(f'feed refused: {wrong_addresses(apps)} of {len(apps)} addresses are damaged')
         events = update_catalog(cat['apps'], apps, now)
         if first:  # the first build is the baseline: every app would be "added"
             events = []
@@ -749,6 +857,12 @@ def main():
             with open(os.path.join(a.changes, day[:4] + '.jsonl'), 'a') as fh:
                 for e in events:
                     fh.write(dumps_safe({'date': day, 'time': now, **e}) + '\n')
+        mfile = os.path.join(a.metrics, day[:4] + '.json')
+        doc = json.load(open(mfile)) if os.path.exists(mfile) else {}
+        if add_metrics(doc, day[:7], now, feed_metrics(feed)):
+            with open(mfile + '.tmp', 'w') as fh:
+                fh.write(dumps_safe(doc))
+            os.replace(mfile + '.tmp', mfile)
         with open(cat_file + '.tmp', 'w') as fh:
             json.dump(cat, fh, indent=0, sort_keys=True)
         os.replace(cat_file + '.tmp', cat_file)
@@ -763,7 +877,8 @@ def main():
         if r is None:
             reject('app: saved catalog entry left out of the index')
         else:
-            apps_out[k] = r[1]
+            drop = MORE_FIELDS if r[1]['kind'] == 'plugin' else MORE_FIELDS_CONTAINER
+            apps_out[k] = {f: v for f, v in r[1].items() if f not in drop}
     index = {'format': FORMAT, 'generated': int(time.time()), 'feed_updated': now,
              'apps': apps_out, 'repos': {}, 'sets': {}, 'secrets': {}, 'files': {}}
     status = {}
@@ -793,11 +908,14 @@ def main():
     gz = gzip.compress(raw, 9, mtime=0)
     open(os.path.join(a.out, 'index.json.gz'), 'wb').write(gz)
     json.dump(status, open(os.path.join(a.state, 'status.json'), 'w'), indent=0, sort_keys=True)
-    pub = os.path.join(a.out, 'changes')
-    os.makedirs(pub, exist_ok=True)
-    for f in sorted(os.listdir(a.changes)):
-        if f.endswith('.jsonl'):
-            shutil.copyfile(os.path.join(a.changes, f), os.path.join(pub, f))
+    for src, sub, ext in ((a.changes, 'changes', '.jsonl'), (a.metrics, 'metrics', '.json'), (a.history, 'history', '.json')):
+        pub = os.path.join(a.out, sub)
+        os.makedirs(pub, exist_ok=True)
+        for f in sorted(os.listdir(src)):
+            if f.endswith(ext):
+                shutil.copyfile(os.path.join(src, f), os.path.join(pub, f))
+                with open(os.path.join(src, f), 'rb') as fh:
+                    open(os.path.join(pub, f + '.gz'), 'wb').write(gzip.compress(fh.read(), 9, mtime=0))
     counts = {}
     for v in status.values():
         k = v.split(':')[0].split(' (')[0]
