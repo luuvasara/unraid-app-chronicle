@@ -41,8 +41,9 @@ One JSON document, served as `index.json.gz` (gzip) and `index.json`. Rebuilt on
     last known version stays. `version_since`: the `feed_updated` of the first build that saw this
     version, or of the backdated feed that first showed it; 1606999352 (2020-12-03, the first feed)
     means that day or earlier. Absent when unknown.
-  - `pushed` (containers): when the image last got an update, as the feed read it from the registry. Absent
-    when unknown.
+  - `pushed` (containers): when the image last got an update, as the feed gives it. Absent when unknown.
+    For an image on another registry than Docker Hub, such as ghcr.io, it can be the date of a Docker Hub
+    repository of the same name (https://github.com/unraid/community.applications/issues/230).
   - Readers must ignore members they do not know: `version`, `version_since` and `pushed` were added
     without a new format number.
   - `github`: the `owner/repo` of a GitHub address, empty for other hosts.
@@ -159,7 +160,7 @@ addresses (2025-07-30 to 2025-08-03) is a gap, never a removal. `removed` is wri
 at least a day, and at least two feeds, lack the app; it carries the time of the first of them. Shorter
 absences, and field changes taken back within a day, are counted in `history/coverage.json` and not
 written; every plugin version is. That file lists the first and last commit read, the number of feeds per
-day and every gap with its reason.
+day and every gap with its reason. The daily build adds the days of the feeds it reads.
 
 `history/baseline.json` is the catalog as of the first commit. `history/removed.json` has the last known
 record of every app that left the catalog before the first build, in the shape of `apps`.
@@ -175,4 +176,4 @@ record of every app that left the catalog before the first build, in the shape o
 - `months`: the month and the time of the feed the numbers come from (the first good one of the month).
 - `apps`: per key one entry per month, in the same order: `[downloads, stars, pushed]`, `null` for a
   number the feed does not have and for a month without the app. For plugins `downloads` is the number of
-  installs the feed counts, and the other two are `null`.
+  installs the feed counts, and the other two are `null`. `pushed` of an image outside Docker Hub: see `apps`.

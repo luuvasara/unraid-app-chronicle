@@ -79,7 +79,7 @@ def month(job):
                 repos = {str(k)[:200]: build.clean_url(v.get('url')) for k, v in repos.items() if isinstance(v, dict)}
                 if repos != prepos:
                     line['repos'] = prepos = repos
-            if not metrics and len(cur) > 500:
+            if not metrics and len(cur) > 500 and not build.wrong_addresses(cur):  # merge.py leaves a feed with damaged addresses out
                 line['m'] = {k: v for k, v in build.feed_metrics(feed).items() if k in cur}
                 metrics = True
             fh.write(json.dumps(line, separators=(',', ':')) + '\n')

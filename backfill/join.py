@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Stage 3: put the backdated changelog (merge.py) in front of the one the daily build wrote.
 
-usage: join.py MERGED_DIR REPO_DIR LIVE_START
-LIVE_START: `updated` of the first catalog the daily build saved; its changelog begins after that feed.
+usage: join.py MERGED_DIR REPO_DIR LIVE_START [FEED]
+LIVE_START: commit time of the feed behind the first catalog the daily build saved; its changelog begins after that feed.
+(Not the time in the feed, which is some minutes earlier: the changes of that very feed would be lost.)
+FEED: the feed of the saved catalog; the time of the last image update is taken from it.
 Before LIVE_START every backdated entry is used. After it the entries of the daily build stay as they are, and of the backdated ones only the
 fields the daily build did not record yet are added (plugin version, icon, license, categories, marks, privileged, network, version limits of containers).
 Running it again gives the same result: entries marked `backfilled` are replaced, never doubled."""
@@ -59,6 +61,13 @@ def main():
             late = build.MORE_FIELDS + ('version', 'version_since', 'pushed') + (('min_ver', 'max_ver') if c['kind'] == 'container' else ())
             c.update({f: b[f] for f in late if f in b})
             seeded += 1
+    if len(sys.argv) > 4:
+        feed = json.load(open(sys.argv[4]))
+        if build.feed_time(feed) != cat['updated']:
+            sys.exit(f'the feed is of {build.feed_time(feed)}, the catalog of {cat["updated"]}')
+        for k, m in build.feed_metrics(feed).items():
+            if k in live and live[k]['kind'] == 'container' and m[2]:
+                live[k]['pushed'] = m[2]
     with open(cfile + '.tmp', 'w') as fh:
         json.dump(cat, fh, indent=0, sort_keys=True)  # as build.py writes it
     os.replace(cfile + '.tmp', cfile)

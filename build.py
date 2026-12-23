@@ -482,6 +482,17 @@ def wrong_addresses(apps):
     return empty if tmp * 100 > len(paths) or empty * 10 > len(paths) * 3 else 0
 
 
+def add_day(path, day):
+    """Counts one feed for that day in history/coverage.json, when the repository has that file."""
+    if os.path.exists(path):
+        with open(path) as fh:
+            doc = json.load(fh)
+        doc['days'][day] = doc['days'].get(day, 0) + 1
+        with open(path + '.tmp', 'w') as fh:
+            fh.write(dumps_safe(doc))
+        os.replace(path + '.tmp', path)
+
+
 def _image(ref):
     """Image name without tag or registry default, for matching an app that moved to a new address."""
     i = ref.lower().split('@')[0]
@@ -863,6 +874,10 @@ def main():
             with open(mfile + '.tmp', 'w') as fh:
                 fh.write(dumps_safe(doc))
             os.replace(mfile + '.tmp', mfile)
+        try:
+            add_day(os.path.join(a.history, 'coverage.json'), day)
+        except (OSError, ValueError, TypeError, AttributeError) as e:
+            print(f'::warning::history/coverage.json not updated ({type(e).__name__})', flush=True)
         with open(cat_file + '.tmp', 'w') as fh:
             json.dump(cat, fh, indent=0, sort_keys=True)
         os.replace(cat_file + '.tmp', cat_file)

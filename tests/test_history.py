@@ -70,6 +70,14 @@ t(B.add_metrics(d, '2026-01', 1, {'a': [1, 2, 3]}) and not B.add_metrics(d, '202
 B.add_metrics(d, '2026-02', 3, {'b': [4, None, None]})
 t(d['apps'] == {'a': [[1, 2, 3], None], 'b': [None, [4, None, None]]}, 'numbers: every app has one slot per month, null where it was not listed')
 t(not B.add_metrics(d, '2026-03', 4, {}), 'numbers: a feed without any number adds no month')
+with tempfile.TemporaryDirectory() as tmp:
+    p = os.path.join(tmp, 'coverage.json')
+    B.add_day(p, '2026-01-02')
+    t(not os.path.exists(p), 'feed days: no file, nothing written')
+    json.dump({'days': {'2026-01-01': 6}, 'gaps': []}, open(p, 'w'))
+    for x in ('2026-01-02', '2026-01-02', '2026-01-04'):
+        B.add_day(p, x)
+    t(json.load(open(p)) == {'days': {'2026-01-01': 6, '2026-01-02': 2, '2026-01-04': 1}, 'gaps': []}, 'feed days: one more feed for its day, the rest stays')
 
 # --- backdated compilation, from a real git repository
 with tempfile.TemporaryDirectory() as tmp:
@@ -79,17 +87,19 @@ with tempfile.TemporaryDirectory() as tmp:
     os.mkdir(repo); g('init', '-q', '-b', 'master')
     many = [app(f'a{i}', **({'Beta': 'true'} if i == 1 else {})) for i in range(600)]
     def feed(apps): return json.dumps({'applist': apps, 'last_updated_timestamp': T0}).encode()
+    damaged = lambda apps: feed([a if a.get('Plugin') else dict(a, TemplateURL=a['TemplateURL'].replace('/main/', '//tmp/GitHub/')) for a in apps])
     moved = dict(app('mv'), TemplateURL=RAW + 'new/place/main/mv.xml')
     S = [(0, feed(many + [plg(), app('gone'), app('blink'), app('mv')])),
          (2, feed(many + [plg(v='2'), app('gone'), app('blink'), app('mv')])),
          (4, b'{"applist": [tru'), (5, b''), (6, feed(many[:200])),
-         (7, feed([dict(a, TemplateURL=a['TemplateURL'].replace('/main/', '//tmp/GitHub/')) for a in many] + [plg(v='2'), app('mv')])),
+         (7, damaged(many + [plg(v='2'), app('mv')])),
          (8, feed(many + [plg(v='2'), app('mv')])),
          (9, feed(many + [plg(v='2.1', Beta='true'), app('mv')])),
          (10, feed(many + [plg(v='2'), app('blink')])),
          (12, feed(many + [plg(v='2'), app('blink'), moved])),
          (20, gzip.compress(feed(many + [plg(v='3'), app('blink'), moved]))),
          (40, feed(many + [plg(v='3'), app('blink'), moved])),
+         (24 * 17, damaged(many)), (24 * 17 + 1, feed(many + [plg(v='3'), app('blink'), moved])),  # the first feed of December is damaged
          (24 * 40, feed(many + [plg(v='3'), app('blink'), moved, app('late')])),
          (24 * 41, feed(many + [plg(v='3'), app('blink'), moved, app('gone'), app('late')])), (24 * 41 + 1, feed(many + [plg(v='3'), app('blink'), moved]))]
     for h, data in S:
@@ -103,7 +113,7 @@ with tempfile.TemporaryDirectory() as tmp:
     C = json.load(open(out + '/coverage.json'))
     got = [(e['event'], e['name'], (e['time'] - T0) // H) for e in E]
     print('    ', got)
-    t([x['why'].split(' ')[0] for x in C['gaps']] == ['not', 'empty', 'only', '600'], 'a truncated, an empty and a cut feed and one with wrong addresses are gaps')
+    t([x['why'].split(' ')[0] for x in C['gaps']] == ['not', 'empty', 'only', '601', '600'], 'a truncated, an empty and a cut feed and one with wrong addresses are gaps')
     t(('removed', 'gone', 8) in got, 'a removal carries the time of the first feed without the app')
     t(not any(n == 'blink' for _, n, _ in got) and C['short_absences']['absences'] == 1, 'an absence under a day is counted, not a removal')
     t(('moved', 'mv', 12) in got and not any(e == 'removed' and n == 'mv' for e, n, _ in got), 'an app that comes back at another address within a day is a move')
@@ -115,5 +125,6 @@ with tempfile.TemporaryDirectory() as tmp:
     t(all(e['source'] in shas and e['backfilled'] is True for e in E), 'every entry names its source commit and is marked as backfilled')
     M = json.load(open(out + '/metrics/2023.json'))
     t(len(M['months']) >= 1 and M['apps'][next(k for k in M['apps'] if '/a0.xml' in k)][0] == [10, 2, T0], 'monthly numbers are written')
+    t([m for m, _ in M['months']] == ['2023-11', '2023-12'], 'the numbers of a month whose first feed is damaged come from the next good one')
 print('all passed' if not FAILS else f'{len(FAILS)} FAILED')
 sys.exit(1 if FAILS else 0)

@@ -5,6 +5,13 @@ lists or has listed, removed ones included, with their last known links, and the
 container template's fields. It is built for tools that compare an installed container with the
 template it came from, and for finding an app again after it has left the catalog.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="stats/apps-dark.svg">
+  <img src="stats/apps-light.svg" alt="Line chart of the containers and plugins listed in the catalog, by month. It starts in December 2020 with 785 containers and 98 plugins; the current numbers are in the chart.">
+</picture>
+
+More graphs, each with a table: https://luuvasara.github.io/unraid-app-chronicle/stats.html
+
 ## Background
 
 [Unraid](https://unraid.net) installs most Docker containers from the
@@ -41,6 +48,7 @@ template (the method is in [FORMAT.md](FORMAT.md)), and look it up.
   daily by `.github/workflows/build.yml` and published with GitHub Pages.
 - `summary.json` next to it: counts from the last build.
 - `changes/YYYY.jsonl` next to it (and in this repository): the catalog changelog, below.
+- `stats.html` next to it: graphs of the catalog since December 2020, written by `stats.py`.
 - Format: [FORMAT.md](FORMAT.md).
 
 It covers every template the feed lists, or has listed, at a GitHub address. For each version of
@@ -90,8 +98,10 @@ be told from a quiet day. The scripts are in `backfill/`.
 3. It updates the app list in `state/catalog.json`, appends the day's changes to `changes/`, and
    writes `public/index.json`, `public/index.json.gz`, `public/summary.json` and `public/changes/`.
 
+`python3 stats.py` then writes the statistics page and the graph above to `stats/`.
+
 The per-repository results are kept in `state/`, so a later run only rebuilds repositories whose
-branch has moved. `state/` and `changes/` are committed by the daily build: the app list and the
+branch has moved. `state/`, `changes/`, `metrics/`, `history/` and `stats/` are committed by the daily build: the app list and the
 changelog cannot be rebuilt from a later feed. `python3 build.py --help` lists the options.
 
 Every value from the feed and from the templates is treated as untrusted: it is checked for type,
