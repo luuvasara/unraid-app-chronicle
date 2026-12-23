@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for the step of .github/workflows/build.yml that commits state/ and changes/ and pushes them.
+"""Tests for the step of .github/workflows/build.yml that commits the build's results and pushes them.
 
 The step's script is taken from the workflow file and run with bash -e (what GitHub runs it with) in a shallow
 clone of a local repository, the way actions/checkout leaves one. "origin" is a bare repository in a temporary
@@ -54,7 +54,8 @@ class Repo:
         self.git(self.other, 'commit', '-q', '-m', 'first')
         self.git(self.other, 'push', '-q', 'origin', 'HEAD:main')
         self.git(d, 'clone', '-q', '--depth', '1', 'file://' + self.origin, self.runner)
-        os.makedirs(os.path.join(self.runner, 'changes'), exist_ok=True)  # build.py makes it, also on a day without changes
+        for n in ('changes', 'metrics', 'history', 'stats'):  # there on every run: build.py and stats.py make them
+            os.makedirs(os.path.join(self.runner, n), exist_ok=True)
 
     def git(self, cwd, *args):
         r = sh(cwd, 'git', *args, env=self.env)

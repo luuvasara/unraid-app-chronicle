@@ -358,8 +358,10 @@ def repo_failure_tests():
         def boom2(*a, **k):
             raise RuntimeError('unexpected')
         B.build_repo = boom2
-        sys.argv = ['build.py', '--feed', os.path.join(d, 'feed.json'), '--jobs', '1'] + [x for n in ('state', 'out', 'work', 'changes') for x in ('--' + n, os.path.join(d, n))]
+        sys.argv = ['build.py', '--feed', os.path.join(d, 'feed.json'), '--jobs', '1'] + [x for n in ('state', 'out', 'work', 'changes', 'metrics', 'history') for x in ('--' + n, os.path.join(d, n))]
         how = None
+        cwd = os.getcwd()
+        os.chdir(d)  # a directory option left out above would land here, not in the repository's own history/
         try:
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 B.main()
@@ -368,6 +370,7 @@ def repo_failure_tests():
             how = f'the build stopped: {type(e).__name__}'
         finally:
             B.build_repo, sys.argv = real_build, argv
+            os.chdir(cwd)
         t(how == 'error: RuntimeError' and os.path.exists(os.path.join(d, 'out', 'index.json')),
           f'the build goes on and writes the index; the repository is listed as failed in status.json (got {how!r})')
     # end to end: a cut-off part file next to a good repository
