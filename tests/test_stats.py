@@ -84,7 +84,7 @@ with tempfile.TemporaryDirectory() as d:
     t(c['Mar 2026'] == ['no data'], 'a month without a feed is a gap, not zero and not the month before')
     line = next(x for x in re.findall(r'<path fill="none"[^>]*>|<circle[^>]*r="2"[^>]*>', f['apps-light.svg']))
     t('path' in line and line.count('L') == 1, 'and the line breaks there')
-    t(table(p, 'Days without a feed, by month')['Mar 2026'] == ['31'], 'its days count as days without a feed')
+    t('<dt>of 110 days have a feed</dt><dd>57</dd>' in p, 'the total counts the days that have a feed')
     a = table(p, 'Last update of Docker Hub images')
     t(a['180 days to 1 year'] == ['150'] and a['over 3 years'] == ['0'] and 'elsewhere, left out: 1.' in p, f'image ages count Docker Hub images only ({a})')
     o = table(p, 'Docker Hub images last updated over a year before, by month')

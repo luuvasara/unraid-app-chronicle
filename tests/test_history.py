@@ -126,5 +126,26 @@ with tempfile.TemporaryDirectory() as tmp:
     M = json.load(open(out + '/metrics/2023.json'))
     t(len(M['months']) >= 1 and M['apps'][next(k for k in M['apps'] if '/a0.xml' in k)][0] == [10, 2, T0], 'monthly numbers are written')
     t([m for m, _ in M['months']] == ['2023-11', '2023-12'], 'the numbers of a month whose first feed is damaged come from the next good one')
+    # months extracted before the signed parts were dropped, and a join onto a catalog older than the history
+    for f in os.listdir(ex):
+        if f.endswith('.gz'):
+            rows = [json.loads(l) for l in gzip.open(os.path.join(ex, f), 'rt')]
+            for d in rows:
+                for r in d.get('set', {}).values():
+                    r['icon'] = 'https://e.org/i.png?token=SIGNEDPART' + str(d['t'])
+            with gzip.open(os.path.join(ex, f), 'wt') as fh:
+                fh.writelines(json.dumps(d) + '\n' for d in rows)
+    out2, live = os.path.join(tmp, 'out2'), os.path.join(tmp, 'live')
+    run(os.path.join(ROOT, 'backfill/merge.py'), ex, out2)
+    text = ''.join(open(os.path.join(a, f)).read() for a, _, fs in os.walk(out2) for f in fs)
+    t('i.png' in text and 'SIGNEDPART' not in text and sum(1 for _ in open(out2 + '/changes/2023.jsonl')) == sum(1 for _ in open(out + '/changes/2023.jsonl')), 'signed parts in older extracts are dropped too, and give no events')
+    late = json.loads(json.dumps(E[-1])); late.update(event='added', key='new#x', kind='plugin', version='9', time=T0 + 10 ** 7)
+    with open(out2 + '/changes/2024.jsonl', 'a') as fh:
+        fh.write(json.dumps(late) + '\n')
+    os.makedirs(live + '/state'); os.makedirs(live + '/changes')
+    json.dump({'v': 1, 'updated': T0 + 5 * 10 ** 6, 'apps': {}}, open(live + '/state/catalog.json', 'w'))
+    run(os.path.join(ROOT, 'backfill/join.py'), out2, live, str(T0 + 4 * 10 ** 6))
+    J = ''.join(open(f'{live}/changes/{y}').read() for y in os.listdir(live + '/changes'))
+    t('new#x' not in J and '"added"' in J, 'an app newer than the saved catalog is left to the next daily build')
 print('all passed' if not FAILS else f'{len(FAILS)} FAILED')
 sys.exit(1 if FAILS else 0)

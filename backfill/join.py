@@ -24,10 +24,14 @@ def new_part(e):
 
 def main():
     src, repo, start = sys.argv[1], sys.argv[2], int(sys.argv[3])
+    cat = json.load(open(os.path.join(repo, 'state', 'catalog.json')))
+    known = set(cat['apps']) | {o for c in cat['apps'].values() for o in c.get('moved_from', [])}
     back = {}
     for f in sorted(os.listdir(os.path.join(src, 'changes'))):
         for l in open(os.path.join(src, 'changes', f)):
             e = json.loads(l)
+            if e['time'] > cat['updated'] and e['key'] not in known:
+                continue  # newer than the saved catalog: the next daily build adds the app itself, with its version
             if e['time'] > start:
                 e = new_part(e)
                 if e:
@@ -49,9 +53,7 @@ def main():
     for f in sorted(os.listdir(os.path.join(src, 'metrics'))):
         shutil.copyfile(os.path.join(src, 'metrics', f), os.path.join(repo, 'metrics', f))
     cfile = os.path.join(repo, 'state', 'catalog.json')
-    cat = json.load(open(cfile))
     live = cat['apps']
-    known = set(live) | {o for c in live.values() for o in c.get('moved_from', [])}
     last = json.load(open(os.path.join(src, 'last.json')))
     # what the daily build did not record yet, so that its next run compares with the last backdated feed instead of starting over
     seeded = 0

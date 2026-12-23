@@ -125,8 +125,7 @@ def numbers(state, changes, metrics, history):
     span = [str(one(s['first']) + datetime.timedelta(i)) for i in range((one(max(day(now), max(days))) - one(s['first'])).days + 1)]
     s['days'], s['days_with'] = len(span), sum(1 for d in span if days.get(d))
     s['months'] = months_between(span[0][:7], span[-1][:7])
-    lost, seen = collections.Counter(d[:7] for d in span if not days.get(d)), {d[:7] for d in span if days.get(d)}
-    s['missing'] = [(m, lost[m]) for m in s['months']]
+    seen = {d[:7] for d in span if days.get(d)}
 
     # today
     listed = {k: [c for c in cat['apps'].values() if c['kind'] == k and not c.get('removed')] for k, _ in KINDS}
@@ -258,22 +257,6 @@ def hbars(w, rows, names, unit='', peak=0):
     return o, y - 4
 
 
-def columns(w, h, rows, name):
-    """Many thin columns with the years below. Nothing is drawn for 0."""
-    top, step = 18, w / len(rows)
-    peak = max([v for _, v in rows] + [1])
-    o = [f'<line x1="0" x2="{w}" y1="{top + h}" y2="{top + h}" class="ax"/>']
-    for i, (m, v) in enumerate(rows):
-        x, H = i * step, v / peak * h
-        if m.endswith('-01'):
-            o.append(f'<text x="{x:.1f}" y="{top + h + 18}">{m[:4]}</text>')
-        if v:
-            o.append(f'<rect class="s1" x="{x:.1f}" y="{top + h - H:.1f}" width="{max(2, step - 2):.1f}" height="{H:.1f}" rx="1.5" data-t="{esc(f"{nice_month(m)}: {v} {name}")}"/>')
-            if v == peak:
-                o.append(f'<text class="v" x="{x + step / 2:.1f}" y="{top + h - H - 5:.1f}" text-anchor="middle">{v}</text>')
-    return o, top + h + 26
-
-
 def figure(title, draw, label, source, head, rows, legend=(), note=''):
     svgs = ''
     for w, cls in ((860, 'wide'), (340, 'narrow')):
@@ -351,8 +334,6 @@ def page(s):
         out.append(figure('Docker Hub images last updated over a year before, by month', lambda w: lines(w, 150, [('of images', [v for _, v, _ in old])], [m for m, _, _ in old], '%'),
                           f'Line chart of the share of dated Docker Hub images last updated over a year before, from {got[0]}% to {got[-1]}%.', src('metrics/, changes/'), ['Month', 'Share, %', 'Containers with a date'],
                           [(nice_month(m), v, n) for m, v, n in old], note='Same selection as above, at the first feed of each month. A month without numbers is a gap in the line.'))
-    out.append(figure('Days without a feed, by month', lambda w: columns(w, 80, s['missing'], 'days without a feed'), f'Column chart. {s["days"] - s["days_with"]:,} of {s["days"]:,} days have no usable feed.',
-                      src('history/coverage.json'), ['Month', 'Days without a feed'], [(nice_month(m), v) for m, v in s['missing']], note='A change in such a time carries the date of the next feed.'))
     rows = ''.join(f'<tr><td class="day">{day(e["time"])}</td><td>{esc(e.get("name", ""))}</td><td>{what(e)}</td></tr>' for e in s['latest'])
     out.append(f'<section><h2>Latest additions, plugin versions and images</h2><table><thead><tr><th scope="col">Date</th><th scope="col">App</th><th scope="col">Change</th></tr></thead><tbody>{rows}</tbody></table><p class="lead">{src("changes/")}</p></section>')
     csp = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'sha256-" + base64.b64encode(hashlib.sha256(JS.encode()).digest()).decode() + "'"
@@ -384,7 +365,7 @@ def main():
             fh.write(text)
     for f in files:
         os.replace(os.path.join(a.out, f + '.tmp'), os.path.join(a.out, f))
-    print(json.dumps({k: v for k, v in s.items() if k not in ('latest', 'listed', 'months', 'missing', 'old_images')}))
+    print(json.dumps({k: v for k, v in s.items() if k not in ('latest', 'listed', 'months', 'old_images')}))
 
 
 if __name__ == '__main__':

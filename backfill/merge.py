@@ -35,6 +35,9 @@ def lines(src):
                     d = json.loads(l)
                     d['fresh'] = first and 'bad' not in d  # the first good line of a month holds the whole feed
                     first = first and 'bad' in d
+                    for r in d.get('set', {}).values():  # months extracted by an older extract.py still have the signed parts
+                        if r.get('icon'):
+                            r['icon'] = build.SIGNED.sub('', r['icon'])
                     yield d
 
 
