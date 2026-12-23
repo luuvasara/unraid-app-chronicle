@@ -1,1 +1,1 @@
-{"files":{"main/unraid/spoolmansync.xml":[[1770838841,"976df0f","e9d1719622",null]]},"heads":{"main":"04eb77ec3c4c69d52238c7e1651e22bb984dd353"},"paths":{"main":["unraid/spoolmansync.xml"]},"secrets":{},"sets":{"e9d1719622":["path:/data","port:3000/tcp","variable:HA_MODE"]},"v":3}
+{"files":{"main/unraid/spoolmansync.xml":[[1770838841,"976df0f","e9d1719622",null]]},"heads":{"main":"04eb77ec3c4c69d52238c7e1651e22bb984dd353"},"paths":{"main":["unraid/spoolmansync.xml"]},"secrets":{},"sets":{"e9d1719622":["path:/data","port:3000/tcp","variable:HA_MODE"]},"v":4}

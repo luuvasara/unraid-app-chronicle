@@ -1,1 +1,1 @@
-{"files":{"main/blackcoin.xml":[[1783377746,"3a05f51","af8cafcd8c",null]]},"heads":{"main":"4ccde97f83e8dabcc1fcd9e6266e8bf12344c695"},"paths":{"main":["blackcoin.xml"]},"secrets":{},"sets":{"af8cafcd8c":["path:/home/blackcoin/.blackcoin","port:15714/tcp","port:8080/tcp"]},"v":3}
+{"files":{"main/blackcoin.xml":[[1783377746,"3a05f51","af8cafcd8c",null]]},"heads":{"main":"4ccde97f83e8dabcc1fcd9e6266e8bf12344c695"},"paths":{"main":["blackcoin.xml"]},"secrets":{},"sets":{"af8cafcd8c":["path:/home/blackcoin/.blackcoin","port:15714/tcp","port:8080/tcp"]},"v":4}

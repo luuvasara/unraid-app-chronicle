@@ -1,1 +1,1 @@
-{"files":{"main/templates/deleterr.xml":[[1797282460,"abdd178","8b613fb93a",null]]},"heads":{"main":"d1909ec65b7a4de4a5a42c0fef7f08b276b4827d"},"paths":{"main":["templates/deleterr.xml"]},"secrets":{},"sets":{"8b613fb93a":["path:/config","variable:LOG_LEVEL","variable:TZ"]},"v":3}
+{"files":{"main/templates/deleterr.xml":[[1797282460,"abdd178","8b613fb93a",null]]},"heads":{"main":"d1909ec65b7a4de4a5a42c0fef7f08b276b4827d"},"paths":{"main":["templates/deleterr.xml"]},"secrets":{},"sets":{"8b613fb93a":["path:/config","variable:LOG_LEVEL","variable:TZ"]},"v":4}
