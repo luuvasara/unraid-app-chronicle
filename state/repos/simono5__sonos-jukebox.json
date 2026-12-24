@@ -1,1 +1,1 @@
-{"files":{"main/unraid/sonos-jukebox.xml":[[1797803345,"9f561b8","b07b9185a0",null]]},"heads":{"main":"781d52328ea827375cc811a2750fb51053f24412"},"paths":{"main":["unraid/sonos-jukebox.xml"]},"secrets":{},"sets":{"b07b9185a0":["path:/data","variable:MARKET","variable:PORT"]},"v":4}
+{"files":{"main/unraid/sonos-jukebox.xml":[[1797803345,"9f561b8","b07b9185a0",null]]},"heads":{"main":"be27ccadf7771fc5c5664dc3b9ec28562a708d74"},"paths":{"main":["unraid/sonos-jukebox.xml"]},"secrets":{},"sets":{"b07b9185a0":["path:/data","variable:MARKET","variable:PORT"]},"v":4}

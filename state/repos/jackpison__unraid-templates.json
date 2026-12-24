@@ -1,0 +1,1 @@
+{"files":{"main/templates/homebase-hub.xml":[[1798053047,"0e96929","ea64031e59",null]]},"heads":{"main":"0e969299c98beb0ff5295df6159b9d926be16821"},"paths":{"main":["templates/homebase-hub.xml"]},"secrets":{},"sets":{"ea64031e59":["path:/var/www/html","port:80/tcp","variable:HUB_TRUSTED_PROXY"]},"v":4}
