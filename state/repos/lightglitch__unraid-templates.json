@@ -1,0 +1,1 @@
+{"files":{"main/templates/seekerr.xml":[[1798398144,"28b9bb3","6e2e2848be",null]]},"heads":{"main":"28b9bb3f8c3441e519061614a05e51e05923ee08"},"paths":{"main":["templates/seekerr.xml"]},"secrets":{},"sets":{"6e2e2848be":["path:/config","port:8484/tcp","variable:PGID","variable:PUID","variable:SEEKERR_WEB_ENABLED","variable:SEEKERR_WEB_HOSTS","variable:UMASK"]},"v":4}

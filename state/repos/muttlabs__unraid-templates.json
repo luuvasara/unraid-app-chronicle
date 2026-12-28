@@ -1,0 +1,1 @@
+{"files":{"main/templates/openmule.xml":[[1798236557,"ef892e3","37dfa3c354",null]]},"heads":{"main":"036c53d601d793da04d34dc67158d82c2c3b39dc"},"paths":{"main":["templates/openmule.xml"]},"secrets":{},"sets":{"37dfa3c354":["path:/config","path:/data/incoming","path:/data/temp","port:4662/tcp","port:4672/udp","port:4680/tcp"]},"v":4}

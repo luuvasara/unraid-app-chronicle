@@ -1,0 +1,1 @@
+{"files":{"main/templates/open-songbook.xml":[[1798209820,"0eecaed","62dcc450f9",null]]},"heads":{"main":"0eecaedb7c73192f69c20b8c1374e3bb3f19718d"},"paths":{"main":["templates/open-songbook.xml"]},"secrets":{},"sets":{"62dcc450f9":["path:/app/data","port:3000/tcp","variable:BAND_NAME","variable:PGID","variable:PUID"]},"v":4}
