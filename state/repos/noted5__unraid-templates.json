@@ -1,0 +1,1 @@
+{"files":{"main/templates/bulkferry.xml":[[1798498842,"be39b9b","748522ed50",null]]},"heads":{"main":"be39b9bf4e538548da4341236f77e913671d9cbb"},"paths":{"main":["templates/bulkferry.xml"]},"secrets":{},"sets":{"748522ed50":["path:/data","path:/files","port:8080/tcp","variable:BULKFERRY_LAN_URL","variable:BULKFERRY_PUBLIC_URL","variable:BULKFERRY_TRUSTED_PROXIES"]},"v":4}
