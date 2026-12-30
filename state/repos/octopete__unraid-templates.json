@@ -1,0 +1,1 @@
+{"files":{"main/templates/megacmd.xml":[[1798548213,"b9099f5","0212711d71",null]]},"heads":{"main":"4193a82c373008fe07dfaa47815ba5bddb436491"},"paths":{"main":["templates/megacmd.xml"]},"secrets":{},"sets":{"0212711d71":["path:/config","path:/downloads","variable:PGID","variable:PUID","variable:UMASK"]},"v":4}
