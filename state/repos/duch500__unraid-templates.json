@@ -1,0 +1,1 @@
+{"files":{"main/templates/napisync.xml":[[1798651944,"7b0d774","2fc8cb1383",null]]},"heads":{"main":"7b0d7745154615aa17d2700bd026f873e83096e8"},"paths":{"main":["templates/napisync.xml"]},"secrets":{},"sets":{"2fc8cb1383":["path:/config","path:/data","port:6464/tcp","variable:PGID","variable:PUID","variable:TZ"]},"v":4}

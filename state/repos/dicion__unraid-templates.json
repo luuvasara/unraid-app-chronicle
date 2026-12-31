@@ -1,0 +1,1 @@
+{"files":{"main/templates/base-power-dashboard.xml":[[1798662450,"76fb5eb","b10496cbbc",null]]},"heads":{"main":"93ea8c371aeeb2993fa595830ccb003ecc4fcbb3"},"paths":{"main":["templates/base-power-dashboard.xml"]},"secrets":{},"sets":{"b10496cbbc":["path:/app/config","path:/app/data","port:8080/tcp"]},"v":4}
