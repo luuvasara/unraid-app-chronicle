@@ -1,0 +1,1 @@
+{"files":{"main/templates/watchyourlan-gbomacfly.xml":[[1798568657,"af8418c","00c4346754",null]]},"heads":{"main":"50e8c47895abbf1045c328919002f97b0c5ce00e"},"paths":{"main":["templates/watchyourlan-gbomacfly.xml"]},"secrets":{},"sets":{"00c4346754":["path:/data/WatchYourLAN","port:8840/tcp","variable:IFACES"]},"v":4}

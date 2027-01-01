@@ -1,0 +1,1 @@
+{"files":{"main/nuvenna.xml":[[1798721480,"aa6abf1","8dece937e4",null]],"main/tickvana.xml":[[1798721480,"aa6abf1","8dece937e4",null]]},"heads":{"main":"c96d452926643df3c34df3e870d99576264867373622cea61f11d9b701fcc079"},"paths":{"main":["nuvenna.xml","tickvana.xml"]},"secrets":{},"sets":{"8dece937e4":["path:/data","port:3000/tcp"]},"v":4}

@@ -1,0 +1,1 @@
+{"files":{"main/templates/medienzentrale.xml":[[1798735738,"9f1a6ca","2ac352590a",null]]},"heads":{"main":"5b47f43dc82fd2b602a4d0c3afcfb0498802c382"},"paths":{"main":["templates/medienzentrale.xml"]},"secrets":{},"sets":{"2ac352590a":["path:/books","path:/data","path:/media","port:8765/tcp","variable:PGID","variable:PUID"]},"v":4}
