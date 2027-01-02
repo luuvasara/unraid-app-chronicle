@@ -1,0 +1,1 @@
+{"files":{"main/templates/mondash.xml":[[1798824025,"eb3dd35","38686f2a74",null]]},"heads":{"main":"5424fed157cfe835b0ac8dd1d3487216b42cb84f"},"paths":{"main":["templates/mondash.xml"]},"secrets":{},"sets":{"38686f2a74":["path:/data","port:3333/tcp","variable:ALLOWED_ORIGINS","variable:LOG_LEVEL"]},"v":4}

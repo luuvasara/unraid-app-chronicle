@@ -1,0 +1,1 @@
+{"files":{"main/bestnav.xml":[[1798855237,"a622df9","aad09a3c93",null]]},"heads":{"main":"fea1ff91605a3bab2f2dd3e4df90c0e2d8456fe3"},"paths":{"main":["bestnav.xml"]},"secrets":{},"sets":{"aad09a3c93":["path:/app/data","path:/var/run/docker.sock","port:3000/tcp","variable:BESTNAV_HOST_PLATFORM","variable:GOMEMLIMIT","variable:TZ"]},"v":4}
